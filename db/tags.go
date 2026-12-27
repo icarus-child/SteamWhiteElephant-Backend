@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+
 	"main/types"
 )
 
@@ -15,7 +16,7 @@ func DeleteTagsTable(c context.Context) error {
 }
 
 func CreateTagsTable(c context.Context) error {
-	_, err := dbpool.Exec(c, "CREATE TABLE IF NOT EXISTS tags (pid UUID NOT NULL, steamid INTEGER NOT NULL, tag TEXT NOT NULL, FOREIGN KEY(pid, steamid) REFERENCES gifts ON DELETE CASCADE, PRIMARY KEY(pid, steamid, tag));")
+	_, err := dbpool.Exec(c, "CREATE TABLE IF NOT EXISTS tags (pid UUID NOT NULL, steamid INTEGER NOT NULL, tag TEXT NOT NULL, position SMALLINT NOT NULL, FOREIGN KEY(pid, steamid) REFERENCES gifts ON DELETE CASCADE, PRIMARY KEY(pid, steamid, tag));")
 	if err != nil {
 		println(err.Error())
 		return err
@@ -25,7 +26,7 @@ func CreateTagsTable(c context.Context) error {
 
 func GetGiftTags(c context.Context, pid string, steamid int) ([]string, error) {
 	var tags []string
-	rows, err := dbpool.Query(c, "SELECT tag FROM tags WHERE pid = $1 AND steamid = $2;", pid, steamid)
+	rows, err := dbpool.Query(c, "SELECT tag FROM tags WHERE pid = $1 AND steamid = $2 ORDER BY position;", pid, steamid)
 	if err != nil {
 		return nil, err
 	}
@@ -41,8 +42,8 @@ func GetGiftTags(c context.Context, pid string, steamid int) ([]string, error) {
 }
 
 func CreateTags(c context.Context, gift types.Gift) error {
-	for _, tag := range gift.Tags {
-		_, err := dbpool.Exec(c, "INSERT INTO tags VALUES ($1, $2, $3);", gift.GifterID, gift.SteamID, tag)
+	for position, tag := range gift.Tags {
+		_, err := dbpool.Exec(c, "INSERT INTO tags VALUES ($1, $2, $3, $4);", gift.GifterID, gift.SteamID, tag, position)
 		if err != nil {
 			return err
 		}
