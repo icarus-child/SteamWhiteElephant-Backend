@@ -36,6 +36,23 @@ func databaseURL() string {
 	return u.String()
 }
 
+// TestDatabaseURL returns the database connection URL built from the current
+// environment. Tests should set DB_USER, POSTGRES_PASSWORD, DB_HOST, DB_PORT,
+// and DB_NAME before calling this.
+func TestDatabaseURL() string {
+	return databaseURL()
+}
+
+// SetPoolForTest replaces the internal connection pool with one created from
+// the given URL. This allows tests (even in other packages) to inject a pool.
+func SetPoolForTest(url string) {
+	pool, err := pgxpool.New(context.Background(), url)
+	if err != nil {
+		panic(fmt.Sprintf("SetPoolForTest: %v", err))
+	}
+	dbpool = pool
+}
+
 func InitPostgresDB() {
 	if err := godotenv.Load(".env"); err != nil {
 		log.Printf("no .env file loaded: %v", err)
@@ -67,4 +84,11 @@ type Room struct {
 	Id       string              `json:"id"`
 	Players  []Player            `json:"players"`
 	Presents []types.PresentJson `json:"presents"`
+}
+
+// TruncateAllTables truncates all tables in the correct FK-safe order.
+// This is safer than DROP+CREATE for test isolation between packages.
+func TruncateAllTables(ctx context.Context) error {
+	_, err := dbpool.Exec(ctx, `TRUNCATE wrapping, gifts, tags, players, room CASCADE`)
+	return err
 }
