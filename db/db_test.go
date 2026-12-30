@@ -36,11 +36,15 @@ func (s *DBTestSuite) SetupSuite() {
 	if os.Getenv("DB_PORT") == "" {
 		os.Setenv("DB_PORT", "5432")
 	}
-	if os.Getenv("DB_NAME") == "" {
-		os.Setenv("DB_NAME", "postgres")
-	}
+	// Use a package-specific database so tests in main/db don't race with
+	// tests in main/router when run via `go test ./...`.
+	os.Setenv("DB_NAME", "test_db_pkg")
 
+	EnsureDatabase()
 	SetPoolForTest(TestDatabaseURL())
+
+	// Ensure tables exist (idempotent — drops then recreates).
+	InitPostgresDB()
 }
 
 func (s *DBTestSuite) SetupTest() {

@@ -49,10 +49,11 @@ func (s *RouterTestSuite) SetupSuite() {
 	if os.Getenv("DB_PORT") == "" {
 		os.Setenv("DB_PORT", "5432")
 	}
-	if os.Getenv("DB_NAME") == "" {
-		os.Setenv("DB_NAME", "postgres")
-	}
+	// Use a package-specific database so tests in main/router don't race with
+	// tests in main/db when run via `go test ./...`.
+	os.Setenv("DB_NAME", "test_db_router")
 
+	db.EnsureDatabase()
 	db.SetPoolForTest(db.TestDatabaseURL())
 
 	// Create tables once (InitPostgresDB drops+creates, but we want

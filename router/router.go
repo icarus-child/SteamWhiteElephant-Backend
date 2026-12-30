@@ -31,5 +31,9 @@ func InitRouter() *gin.Engine {
 	r.POST("/room-turn-index", setRoomTurnIndex)
 	r.POST("/randomize-player-order", randomizePlayerOrder)
 
+	r.POST("/remove-player", removePlayer)
+	r.POST("/set-as-host", setAsHost)
+	r.POST("/delete-room", deleteRoom)
+
 	return r
 }
